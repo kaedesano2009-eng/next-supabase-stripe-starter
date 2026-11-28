@@ -1,5 +1,26 @@
 # CHANGELOG
 
+## [0.3.0] — 2026-11-28 — 上位基準（ENTERPRISE DEVELOPMENT & SECURITY STANDARD）の適用
+
+### Added
+- MASTER_SPECIFICATION を統合版（第 I 部 上位基準／第 II 部 事業仕様／第 III 部 公的ガイドライン）に再構成し、矛盾点と解決を記載
+- コンテンツ管理の基盤（`content_items`・`content_revisions`・`published_content`・`cms_*` 関数、ロール CONTENT_EDITOR / CONTENT_APPROVER、重要種別の四つの目、公開予約、変更履歴、監査ログ）
+- お知らせ・FAQ を CMS の公開コンテンツから読み込む（未接続時は初期コンテンツ）
+- DB テスト 24 項目（CMS）、監査ログ改ざん後の復元の確認
+- 統合文書: BUSINESS_RULES、SECURITY_AND_PRIVACY、COMPLIANCE_CHECKLIST、TEST_REPORT
+
+### Changed
+- 文書を第 I 部 §33 の構成に集約（D-020）。OPERATIONS_MANUAL・BACKUP_AND_RECOVERY・INCIDENT_RESPONSE・ARCHITECTURE・DATABASE_SCHEMA・ROADMAP を更新
+- フェーズを Phase 01〜05 に再編。非機能目標を初期と事業拡大後の 2 段階に
+- 状態の分類を VERIFIED / PARTIAL / NOT_IMPLEMENTED / NOT_APPLICABLE / NOT_VERIFIED に統一
+
+### Fixed
+- CMS の状態保護をセッション変数から実行ロールの判定に変更（自身の実装の欠陥をレビューで発見。D-024）
+
+### Removed
+- 重複する旧文書（Git 履歴に保存）
+
+
 ## [0.2.0] — 2026-11-28 — 追加仕様（公的ガイドライン準拠）の適用とギャップ分析
 
 ### Added

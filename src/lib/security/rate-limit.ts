@@ -3,7 +3,7 @@ import 'server-only';
 /**
  * 固定ウィンドウ方式の簡易レート制限（プロセス内メモリ）。
  * 【制限事項】サーバーレス環境ではインスタンス間で共有されないため、本番では
- *  WAF / エッジのレート制限、または DB・KV ベースの制限に置き換える（docs/SECURITY_POLICY.md §6）。
+ *  WAF / エッジのレート制限、または DB・KV ベースの制限に置き換える（docs/TEST_REPORT.md K-02）。
  */
 type Bucket = { count: number; resetAt: number };
 const buckets = new Map<string, Bucket>();

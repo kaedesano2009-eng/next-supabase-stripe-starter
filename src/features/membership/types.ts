@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-/** 利用権限の形式（docs/MEMBERSHIP_RULES.md §2） */
+/** 利用権限の形式（docs/BUSINESS_RULES.md §1） */
 export const accessTypes = ['UNLIMITED', 'LIMITED', 'PAY_PER_USE', 'NOT_AVAILABLE'] as const;
 export type AccessType = (typeof accessTypes)[number];
 

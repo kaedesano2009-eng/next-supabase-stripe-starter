@@ -1,118 +1,96 @@
-# ARCHITECTURE — システムアーキテクチャ
+# ARCHITECTURE — システム構成
 
-最終更新: 2026-11-28（Phase 01）
+最終更新: 2026-11-28。第 I 部 §04（モジュラーモノリス）。旧版の API_SPECIFICATION と REQUIREMENTS（サイトマップ）を統合した。
 
-## 1. 全体構成
+## 1. 方針
+- **モジュラーモノリス**: 1 つの Next.js アプリと 1 つの PostgreSQL。マイクロサービス・複雑なサーバー構成・過剰なクラウドサービスは使わない
+- 機能は `src/features/<module>` と DB のテーブル群で**論理的に分離**し、モジュールをまたぐ参照は公開関数・DB 関数を通す
+- 独自の暗号・独自の認証基盤は作らない（Supabase Auth、Stripe）
+- 技術スタックは維持する: Next.js 16 / React 19 / TypeScript 5 / Tailwind CSS 3 / PostgreSQL（Supabase）/ Vercel / GitHub。Stripe は Phase 03 で導入
+- 拡張: 施設は `facilities`、権限の施設スコープは `role_assignments.facility_id`。送迎拠点の追加は `transport_routes` に拠点を追加するだけで済む設計（Phase 03）
 
 ```mermaid
 flowchart LR
-  subgraph Client["利用者端末（iPhone / Android / iPad / PC）"]
-    B[ブラウザ]
-  end
-  subgraph Edge["Vercel（候補）— 東京リージョン hnd1 を優先"]
-    P["proxy.ts<br/>ロケール・CSP nonce・認証ガード・noindex"]
-    N["Next.js App Router<br/>Server Components / Server Actions"]
-  end
-  subgraph Supa["Supabase（候補）— 東京リージョン ap-northeast-1"]
-    A[Auth<br/>MFA / セッション]
-    D[(PostgreSQL<br/>RLS・監査ログ)]
-    S[(Storage<br/>非公開バケット・署名URL)]
-  end
-  ST[Stripe<br/>ホスト型決済 Phase 04]
-  M[メール配信<br/>Phase 02 で選定]
-  B -->|HTTPS / TLS1.2+| P --> N
-  N -->|利用者権限 anon key + JWT| A
-  N -->|利用者権限・RLS 適用| D
-  N -->|service_role（限定用途）| D
-  N -.->|Phase 03+| S
-  N -.->|Phase 04| ST
-  ST -.->|Webhook 署名検証| N
-  N -.->|Phase 02| M
+  B[ブラウザ（iPhone / Android / PC）] -->|HTTPS| P[proxy.ts<br/>ロケール・CSP nonce・認証ガード・noindex]
+  P --> N[Next.js App Router<br/>Server Components / Server Actions]
+  N -->|利用者の権限（RLS）| D[(PostgreSQL<br/>RLS・監査ログ)]
+  N -->|service_role は限定用途の DB 関数のみ| D
+  N --> A[Supabase Auth]
+  N -.Phase 02〜04.-> S[(Storage 非公開)]
+  N -.Phase 03.-> ST[Stripe ホスト型決済]
+  ST -.Webhook 署名検証.-> N
 ```
 
-### 5 システムの配置（単一コードベース・ルート分離）
-
-| システム | ルート | 認証 | 状態 |
+## 2. モジュール（第 I 部 §04 の 17 機能）
+| モジュール | コード | DB | 状態 |
 |---|---|---|---|
-| PUBLIC WEBSITE | `/{ja,en}/...` | 不要 | **Phase 01 実装済み** |
-| MEMBER PORTAL | `/{locale}/member/...` | 会員（MFA 推奨） | ガードのみ実装。機能は Phase 02〜05 |
-| OPERATIONS PORTAL | `/{locale}/ops/...` | スタッフ（MFA 必須） | ガードのみ（ルート未作成）。Phase 03 |
-| TRANSPORT MANAGEMENT | `/{locale}/transport/...` | 送迎スタッフ（MFA 必須） | ガードのみ。Phase 04 |
-| CORPORATE ADMIN | `/{locale}/admin/...` | 管理者（MFA 必須） | ガードのみ。Phase 05〜06 |
-| プロトタイプ | `/{locale}/prototype/...` | 不要・本番では 404 | 会員ダッシュボード試作（架空データ） |
+| 公式ウェブサイト | `src/app/[locale]/*`, `src/content`, `src/components` | — | ✅ |
+| コンテンツ管理（CMS） | `src/features/cms` | `content_items`, `content_revisions`, `published_content`, `cms_*` 関数 | ✅ 基盤（管理画面は Phase 02） |
+| 会員認証 | `src/features/auth`, `src/proxy.ts`, `src/app/[locale]/member/layout.tsx` | Supabase Auth, `user_profiles`, `role_assignments` | 一部 ✅ |
+| 入会審査 | `src/features/applications` | `membership_applications`, `application_pets`, `application_reviews`, `submit_membership_application` | ✅ 受付 ／ 審査 UI は Phase 02 |
+| 会員契約・会員プラン | `src/features/membership` | `membership_plans`, `membership_plan_versions`, `plan_entitlements`（契約は Phase 02） | 一部 ✅ |
+| 利用権限管理（台帳） | `src/features/membership/ledger.ts` | `entitlement_ledger`（Phase 02） | ロジック ✅ |
+| 愛犬情報 | — | `pets` ほか（Phase 02） | 🟡 |
+| 予約管理 | — | `bookings`, `booking_items`, `resource_allocations`（Phase 02） | 🟡 |
+| ホテル・トレーニング・リハビリ・ウェルビーイング・スタッフ | — | Phase 03 | 🟡 |
+| 送迎管理・引き渡し | — | Phase 03 | 🟡 |
+| 決済管理 | — | Phase 03 | 🟡 |
+| 通知 | — | Phase 02 | 🟡 |
+| コンシェルジュ | `src/features/inquiries`（受付のみ） | `inquiries`, `submit_inquiry` | 受付 ✅ ／ メッセージは Phase 04 |
+| 監査ログ | — | `audit_logs`, `private.write_audit`, `private.verify_audit_chain` | ✅ |
+| 経営管理 | — | Phase 04（匿名化した集計ビュー） | 🟡 |
 
-単一の Next.js アプリで開始し、共通の認証基盤・DB・権限管理・監査ログを共有する。運営系ポータルを将来別ドメイン／別デプロイに分離できるよう、機能は `src/features/<domain>` に集約し、ルートからは薄く呼び出す構造とした（D-007）。
-
-## 2. 多層防御（アクセス制御）
-
-1. **proxy.ts**（全ページリクエスト、プリフェッチ含む）: 保護領域で未認証ならログインへリダイレクト。`X-Robots-Tag: noindex` と `Cache-Control: no-store` を付与。
-2. **Server Component / Server Action**: レイアウト・各処理で `supabase.auth.getUser()`（トークンをサーバー検証）により再確認。
-3. **PostgreSQL RLS**: すべての public テーブルで有効（デフォルト拒否）。ロール判定は `private.has_role()`（SECURITY DEFINER・非公開スキーマ）。
-
-noindex はアクセス制御の代替として扱わない。最終的な認可判断は常に 2・3 層目で行う。
-
-## 3. ディレクトリ構成
-
+## 3. ディレクトリ
 ```
 src/
-  app/
-    [locale]/            公開サイト・会員領域（ルートは薄く保つ）
-      [...slug]/         汎用コンテンツページ（src/content から描画）
-      apply/ visit/ concierge/ contact/ membership/ faq/ news/ login/
-      member/            認証必須（layout でガード）
-      prototype/         架空データの試作画面（本番無効）
-    api/health/          稼働監視
-    robots.ts sitemap.ts icon.svg
-  proxy.ts               入口（旧 middleware）
-  config/                brand.ts（名称・タグライン一元管理）/ routes.ts（サイトマップ）/ env.ts
-  content/               ページ本文（ja/en）
-  i18n/                  ロケール設定・UI 辞書
-  features/              ドメインロジック（membership, applications, inquiries, auth, forms）
-  lib/                   共通（supabase クライアント, security, money, datetime, metadata）
-  components/            UI（layout, ui, forms, content）
-  data/provisional/      仮設定データ（本番では DB を使用）
-  data/fixtures/         架空のデモデータ（プロトタイプ専用）
-  styles/globals.css     デザイントークン（CSS 変数）
-supabase/
-  migrations/            スキーマ（RLS・トリガー含む）
-  tests/                 RLS・整合性テスト（ローカル PostgreSQL で実行）
-  seed.sql               仮設定のみ
-tests/unit/              Vitest
-tests/e2e/               Playwright（本番ビルドに対して実行）
-legacy/starter/          元のスターターテンプレート（D-001、削除せず退避）
+  app/[locale]/        公開サイト・会員領域（ルートは薄く保つ）
+  proxy.ts             入口（ロケール・CSP・認証ガード・noindex）
+  config/              brand.ts（名称の一元管理）、routes.ts（サイトマップ）、env.ts
+  content/             初期コンテンツ（CMS 未接続時の表示用）
+  features/            モジュール（membership, applications, inquiries, auth, forms, cms）
+  lib/                 共通（supabase, security, money, datetime, metadata）
+  components/          UI
+  data/provisional/    仮設定（本番は DB）
+  data/fixtures/       架空のデモデータ（プロトタイプ専用）
+supabase/migrations/   スキーマの正本
+supabase/tests/        DB・権限テスト
+tests/unit, tests/e2e  自動テスト
+legacy/starter/        元のスターターテンプレート（ビルド対象外）
 ```
 
-## 4. データフロー（Phase 01 の公開フォーム）
+## 4. アクセス制御（多層防御）
+1. `proxy.ts`（全ページ・プリフェッチ）: 保護領域（`/member`, `/ops`, `/transport`, `/admin`）で未認証ならログインへ。noindex と `Cache-Control: private, no-store`
+2. サーバー処理: レイアウト・Server Action で `auth.getUser()` を再確認
+3. RLS: 全テーブルで有効（デフォルト拒否）。ロール判定は `private.has_role()`
 
-```mermaid
-sequenceDiagram
-  participant U as 利用者
-  participant SA as Server Action
-  participant RL as レート制限
-  participant DB as PostgreSQL
-  U->>SA: フォーム送信（Origin 検証済み POST）
-  SA->>RL: クライアント識別子（IP の SHA-256）で制限
-  SA->>SA: ハニーポット確認 → zod でサーバー側検証
-  alt Supabase 未接続（開発・ステージング）
-    SA-->>U: 受付番号（保存されない旨を明示）
-  else 接続済み
-    SA->>DB: rpc submit_*（service_role のみ実行可・単一トランザクション）
-    DB->>DB: 申請・愛犬・同意記録・監査ログを保存
-    SA-->>U: 受付番号（推測困難なランダム値）
-  end
-```
+## 5. サイトマップ（定義: `src/config/routes.ts`）
+`/ja` と `/en` の下に: about, wellbeing, facilities/{nagano,tokyo-cafe}, services/{hotel,training,rehabilitation,grounds,enrichment,transport}, safety, staff, membership, membership/guide, apply, visit, concierge, news, faq, contact, careers, company, login（noindex）, legal/{privacy,terms,membership-agreement,cancellation,tokushoho,external-transmission}。認証が必要な領域: member/**（ops/**, transport/**, admin/** は将来）。prototype/dashboard は架空データで本番では 404。
 
-- anon / authenticated ロールは申請・問い合わせテーブルへの直接アクセス権を持たない（PostgREST 経由のスパム・漏えいを防ぐ）。
-- 本番で保存先が未設定の場合は受付を偽装せずエラーにする（fail closed）。
+## 6. インターフェース
+### HTTP
+| メソッド | パス | 説明 |
+|---|---|---|
+| GET | `/api/health` | `{"status":"ok"}`（内部情報を返さない、no-store） |
+| GET | `/sitemap.xml`, `/robots.txt` | 公開ページのみ。production 以外は全体を Disallow |
 
-## 5. 国際化
+### Server Actions（POST・Origin 検証）
+| アクション | 入力 | 保存先 |
+|---|---|---|
+| `submitApplication` | 入会申請（`src/features/applications/schema.ts`） | `submit_membership_application`（service_role のみ） |
+| `submitInquiry` | 見学・相談・問い合わせ（`src/features/inquiries/schema.ts`） | `submit_inquiry`（service_role のみ） |
+| `signIn` / `signOut` | email・password・next | Supabase Auth |
+共通: zod によるサーバー検証、レート制限（5 件／10 分／クライアント）、ハニーポット、汎用エラー、推測困難な受付番号、保存先がない本番では失敗させる。
 
-- サブパス方式 `/ja`, `/en`。`/` は Accept-Language で判定し 308 リダイレクト。
-- UI 文言は `src/i18n/dictionaries.ts`、ページ本文は `src/content/*`。キー構造の一致をユニットテストで検証。
-- hreflang（ja-JP / en / x-default）と canonical を全ページに出力。
+### DB 関数
+| 関数 | 実行可能 | 説明 |
+|---|---|---|
+| `submit_membership_application(jsonb)` / `submit_inquiry(jsonb)` | service_role | 単一トランザクションで保存＋同意＋監査 |
+| `cms_submit_for_review` / `cms_review` / `cms_publish` / `cms_unpublish` | authenticated（CMS ロール） | CMS のワークフロー（BUSINESS_RULES §9） |
+| `private.has_role`, `private.write_audit`, `private.verify_audit_chain` | 内部 | 権限判定・監査 |
 
-## 6. 拡張性の方針
-
-- 施設追加: `facilities` テーブルと `role_assignments.facility_id` で施設単位の権限を表現。
-- プラン追加・改定: `membership_plan_versions` の新バージョン作成（公開後は不変）。
-- 外部サービス差し替え: Supabase クライアント生成を `src/lib/supabase/*` に集約。AWS 東京リージョン等への移行時は PostgreSQL＋RLS をそのまま移し、Auth 部分を差し替える想定（D-003）。
+## 7. 非機能要件（第 I 部 §20）
+目標と実現性は OPERATIONS_MANUAL §8、バックアップは BACKUP_AND_RECOVERY。要点:
+- 稼働率: 初期 99.9%、拡大後 99.95%。Supabase の SLA は Enterprise 契約でのみ 99.9%（Pro・Team はなし）、Vercel は Enterprise で 99.99% → 初期は**努力目標**として扱い、契約で保証されない旨を明記する
+- RPO: PITR（最悪 2 分）で 1 時間・15 分とも達成見込み（約 $100/月〜、未契約）。RTO は事業者の保証がなく、実測で判断する
+- 性能: ラボ LCP 1.9〜2.1 秒（TEST_REPORT §4）。和文本文は端末のフォントを使用（D-017）
+- 可用性の区別: 一般ウェブサイトはクラウドの可用性に依存してよいが、犬のケアはオフライン手順で継続する（BACKUP_AND_RECOVERY §5）

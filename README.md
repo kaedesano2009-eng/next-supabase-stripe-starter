@@ -2,14 +2,13 @@
 
 東京と長野をつなぐ会員制ドッグウェルビーイングクラブの公式ウェブサイト・会員ポータル・施設統合管理プラットフォーム。
 
-> **現在のステータス: Phase 01（設計・公式ウェブサイト）完了 / 開業準備中**
+> **現在のステータス: Phase 01（公式サイト・設計基盤）ほぼ完了 / 開業準備中 / 本番未構築**
 > 施設名称・料金・利用回数・所在地はすべて未確定（仮設定）です。掲載画像はイメージ表現です。
 
-- マスター仕様書: [docs/MASTER_SPECIFICATION.md](docs/MASTER_SPECIFICATION.md)
-- 追加仕様（公的ガイドライン準拠）: [docs/ADDITIONAL_MASTER_SPECIFICATION.md](docs/ADDITIONAL_MASTER_SPECIFICATION.md)
-- ギャップ分析: [docs/governance/COMPLIANCE_MATRIX.md](docs/governance/COMPLIANCE_MATRIX.md) ／ 公的資料台帳: [docs/governance/GOVERNMENT_GUIDELINES_REGISTER.md](docs/governance/GOVERNMENT_GUIDELINES_REGISTER.md)
-- 設計判断: [docs/DECISIONS.md](docs/DECISIONS.md) ／ ロードマップ: [docs/ROADMAP.md](docs/ROADMAP.md)
-- 文書体系: `docs/governance/`（ガバナンス）・`docs/security/`・`docs/operations/`・`docs/quality/`
+- 統合マスター仕様書（上位基準・事業仕様・公的ガイドライン）: [docs/MASTER_SPECIFICATION.md](docs/MASTER_SPECIFICATION.md)
+- 文書: ARCHITECTURE / DATABASE_SCHEMA / DESIGN_SYSTEM / BUSINESS_RULES / SECURITY_AND_PRIVACY / COMPLIANCE_CHECKLIST / OPERATIONS_MANUAL / BACKUP_AND_RECOVERY / INCIDENT_RESPONSE / TEST_REPORT / ROADMAP / DECISIONS / CHANGELOG（すべて `docs/`）
+
+> **注意**: このリポジトリは現在**公開リポジトリ**です。仕様上は非公開リポジトリで管理する必要があります（docs/COMPLIANCE_CHECKLIST.md GOV-01）。秘密情報・実在の個人情報は絶対にコミットしないでください。
 
 ## 技術スタック
 Next.js 16（App Router）/ React 19 / TypeScript 5（strict）/ Tailwind CSS 3 / Radix UI / zod 4 / Supabase（PostgreSQL・Auth・RLS）/ Vitest / Playwright / axe-core
@@ -88,7 +87,7 @@ npm run sbom
 - 実在の顧客情報・本番データを開発環境や外部 AI サービスに入力しない
 - 料金・施設名・住所を確定情報として掲載しない（仮設定を明示）
 - 本番デプロイ・有料契約・実顧客への通知は事前承認
-- 詳細は [CLAUDE.md](CLAUDE.md) と [docs/SECURITY_POLICY.md](docs/SECURITY_POLICY.md)
+- 詳細は [CLAUDE.md](CLAUDE.md) と [docs/SECURITY_AND_PRIVACY.md](docs/SECURITY_AND_PRIVACY.md)
 
 ## ライセンス
 元テンプレートは MIT License（[LICENSE](LICENSE)）。本プロジェクト固有部分の権利・ライセンスは事業者が決定します。

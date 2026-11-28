@@ -1,6 +1,6 @@
 # DATABASE_SCHEMA — データベース設計
 
-最終更新: 2026-11-28（Phase 01）。実装済みのスキーマは `supabase/migrations/20261128000000_phase01_foundation.sql`。
+最終更新: 2026-11-28。スキーマの正本は `supabase/migrations/`（`20261128000000_phase01_foundation.sql`、`20261128010000_add_content_roles.sql`、`20261128010100_cms_foundation.sql`）。
 
 ## 1. 共通方針
 
@@ -9,7 +9,7 @@
 | 主キー | `uuid`（`gen_random_uuid()`）。監査ログのみ `bigint identity`（順序保証） |
 | 日時 | `timestamptz`（UTC 保存）。表示と会員利用期間（月次枠等）の計算は Asia/Tokyo |
 | 金額 | 円単位の `integer`。浮動小数点・`numeric` を金額に使わない |
-| 削除 | 個人情報は保持期間経過後に物理削除または匿名化（DATA_RETENTION.md）。監査・同意記録は追記専用 |
+| 削除 | 個人情報は保持期間経過後に物理削除または匿名化（SECURITY_AND_PRIVACY §5）。監査・同意記録は追記専用 |
 | アクセス制御 | 全テーブルで RLS 有効（デフォルト拒否）。世帯単位は `household_members`、施設単位は `role_assignments.facility_id` |
 | 権限関数 | `private` スキーマ（PostgREST 非公開）に `SECURITY DEFINER` + `search_path = ''` で配置 |
 | 列挙値 | PostgreSQL enum（ロール、申請ステータス、予約ステータス等） |
@@ -124,7 +124,7 @@ erDiagram
 |---|---|---|
 | users | Supabase `auth.users` を使用 | パスワードは Supabase Auth が管理（アプリ DB に保存しない） |
 | user_profiles | ✅ | 本人のみ参照・更新。サポート系ロールは参照のみ |
-| roles / permissions | ✅（enum `app_role` で表現） | 権限の細分化が必要になった時点で `permissions` テーブル化（Phase 03） |
+| roles / permissions | ✅（enum `app_role` で表現。18 ロール: 仕様の 16 ＋ CMS 用 2） | 権限の細分化が必要になった時点で `permissions` テーブル化（Phase 03） |
 | role_assignments | ✅ | 自己付与禁止（CHECK＋RLS）。付与は SECURITY_ADMIN のみ。`revoked_at` で即時停止。付与・変更は監査ログに自動記録。有効期限 `valid_until` で緊急アクセスの時間制限にも使用 |
 | households / household_members | ✅ | 所属メンバーのみ参照。家族アカウントは個別 user_id ＋ `permissions` JSON |
 
@@ -137,7 +137,7 @@ erDiagram
 | published_plan_versions（view） | ✅ | security_invoker。公開サイトが参照 |
 | memberships | 🟡 Phase 02 | household_id, status（ACTIVE/SUSPENDED/CANCELLED）, current_contract_id |
 | membership_contracts | 🟡 Phase 02 | plan_version_id を固定参照、期間、自動更新条件、同意記録 ID |
-| entitlement_ledger | 🟡 Phase 02 | 追記専用。type: GRANT/CARRYOVER/HOLD/RELEASE/CONSUME/REFUND/ADJUST/EXPIRE。ロジックは `src/features/membership/ledger.ts` で実装・テスト済み |
+| entitlement_ledger | 🟡 Phase 02 | 追記専用。type: GRANT/CARRYOVER/PURCHASE/HOLD/RELEASE/CONSUME/REFUND/ADJUST/EXPIRE。ロジックは `src/features/membership/ledger.ts` で実装・テスト済み |
 | membership_applications / application_pets / application_reviews | ✅ | 審査記録は申請者に非公開 |
 
 ### 3.3 愛犬・健康
@@ -152,11 +152,19 @@ facilities ✅、facility_resources / hotel_rooms / services / service_schedules
 - 台帳の HOLD も同一トランザクションで追記。
 
 ### 3.5 滞在・送迎・記録
-stays, check_in_records, handover_records, transport_vehicles, transport_routes, transport_trips, transport_passengers, transport_checklists, activity_logs, feeding_logs, medication_logs（二重確認列 `verified_by` 必須）, training_records, wellbeing_observations（Five Domains 別の観察項目）, wellbeing_reports（AI 下書き時は `approved_by` 必須で公開）, media_assets（同意区分・映り込み確認フラグ） — 🟡 Phase 03〜05。
+stays, check_in_records, handover_records, transport_vehicles, transport_routes, transport_trips, transport_passengers, transport_checklists, activity_logs, feeding_logs, medication_logs（二重確認列 `verified_by` 必須）, training_records, wellbeing_observations（Five Domains 別の観察項目）, wellbeing_reports（AI 下書き時は `approved_by` 必須で公開）, media_assets（同意区分・映り込み確認フラグ） — 🟡 Phase 03〜04。
 送迎の引き渡しコード: `handover_records` に **ハッシュのみ** 保存、有効期限付き、PII を含まないランダムトークン。
 
 ### 3.6 コミュニケーション・決済
-conversations, messages, notifications — 🟡 Phase 05。subscriptions, payments, invoices, refunds — 🟡 Phase 04（Stripe ID と金額のみ。カード番号・CVC は保持しない。Webhook イベント ID の一意制約で重複処理を防止）。
+conversations, messages, notifications — 🟡 Phase 02（通知）／Phase 04（メッセージ）。subscriptions, payments, invoices, refunds — 🟡 Phase 03（Stripe ID と金額のみ。カード番号・CVC は保持しない。Webhook イベント ID の一意制約で重複処理を防止）。
+
+### 3.6b コンテンツ管理（CMS）✅
+| テーブル・ビュー | 主な制約・RLS |
+|---|---|
+| content_items | (type, slug, locale) 一意。公開状態は `cms_*` 関数でのみ変更（トリガー）。削除不可（履歴を保持） |
+| content_revisions | (item_id, revision_no) 一意。状態 DRAFT → IN_REVIEW → APPROVED / CHANGES_REQUESTED → PUBLISHED（→ SUPERSEDED）。確認依頼後は内容を変更不可。状態は関数でのみ変更（実行ロールで判定） |
+| published_content（view, security_invoker） | 公開中かつ publish_at を過ぎた最新リビジョン。anon が参照 |
+| ロール | CONTENT_EDITOR（作成）、CONTENT_APPROVER（承認・公開）。PLAN_PUBLIC / LEGAL / CAMPAIGN は作成者以外の承認が必須 |
 
 ### 3.7 プライバシー・セキュリティ・運用
 | テーブル | 状態 |
@@ -166,7 +174,7 @@ conversations, messages, notifications — 🟡 Phase 05。subscriptions, paymen
 | inquiries | ✅（仕様外の追加 D-016） |
 | audit_logs | ✅ 追記専用＋ハッシュチェーン |
 | system_settings | ✅ SYSTEM_ADMIN のみ |
-| incident_reports / security_incidents / privacy_requests / data_retention_policies | 🟡 Phase 03〜06（INCIDENT_RESPONSE.md・DATA_RETENTION.md の項目に準拠） |
+| incident_reports / security_incidents / privacy_requests / data_retention_policies | 🟡 Phase 02〜05（INCIDENT_RESPONSE.md・SECURITY_AND_PRIVACY.md の項目に準拠） |
 
 ## 4. 主要インデックス
 - `membership_applications (status, submitted_at desc)`、`lower(email)`
@@ -176,4 +184,4 @@ conversations, messages, notifications — 🟡 Phase 05。subscriptions, paymen
 
 ## 5. マイグレーション運用
 - `supabase/migrations/` にタイムスタンプ付き SQL。適用前に `npm run test:db` でローカル PostgreSQL 検証。
-- 本番適用はステージング検証・承認後（DEPLOYMENT.md）。破壊的変更は「追加 → 移行 → 削除」の 3 段階で行う。
+- 本番適用はステージング検証・承認後（OPERATIONS_MANUAL §3〜4）。破壊的変更は「追加 → 移行 → 削除」の 3 段階で行う。

@@ -2,6 +2,7 @@
 # マイグレーションと RLS ポリシーを、使い捨てのローカル PostgreSQL で検証する。
 # 本番・ステージングのデータベースには接続しない。架空データのみ使用。
 set -euo pipefail
+# pipefail により、テスト SQL の失敗（ON_ERROR_STOP）がスクリプトの失敗として伝わる
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 PGBIN="${PGBIN:-$(ls -d /usr/lib/postgresql/*/bin 2>/dev/null | sort -V | tail -1)}"
 [ -x "$PGBIN/initdb" ] || PGBIN="$(dirname "$(command -v initdb)")"
@@ -24,4 +25,7 @@ for f in "$ROOT"/supabase/migrations/*.sql; do
   "${PSQL[@]}" -d dwc_test -f "$f"
 done
 "${PSQL[@]}" -d dwc_test -f "$ROOT/supabase/seed.sql"
-"${PSQL[@]}" -d dwc_test -f "$ROOT/supabase/tests/10_rls_and_integrity.sql" 2>&1 | grep -v '^\s*$' | sed 's/^psql:[^ ]* NOTICE:  /  /'
+for t in "$ROOT"/supabase/tests/[1-9]*.sql; do
+  echo "== $(basename "$t")"
+  "${PSQL[@]}" -d dwc_test -f "$t" 2>&1 | grep -v '^\s*$' | sed 's/^psql:[^ ]* NOTICE:  /  /'
+done

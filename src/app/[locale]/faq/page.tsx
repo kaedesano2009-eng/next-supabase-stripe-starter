@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 
 import { CtaBand } from '@/components/content/cta-band';
 import { PageHero } from '@/components/content/page-hero';
-import { faq } from '@/content/faq';
+import { getFaq } from '@/features/cms/content-repository';
 import { hasLocale } from '@/i18n/config';
 import { getDictionary } from '@/i18n/dictionaries';
 import { pageMetadata } from '@/lib/metadata';
@@ -24,7 +24,7 @@ export default async function FaqPage({ params }: Props) {
   const { locale } = await params;
   if (!hasLocale(locale)) notFound();
   const dict = getDictionary(locale);
-  const categories = faq[locale];
+  const { categories } = await getFaq(locale);
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'FAQPage',

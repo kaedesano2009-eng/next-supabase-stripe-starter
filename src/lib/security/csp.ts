@@ -1,7 +1,7 @@
 /**
  * Content Security Policy の組み立て。nonce はリクエストごとに生成する（src/proxy.ts）。
  * - script-src: nonce + strict-dynamic（インラインスクリプトは nonce 付きのみ）
- * - style-src: 'unsafe-inline' を許容（Radix UI 等のインライン style 属性のため。リスク評価は THREAT_MODEL.md）
+ * - style-src: 'unsafe-inline' を許容（Radix UI 等のインライン style 属性のため。リスク評価は docs/SECURITY_AND_PRIVACY.md T-05, DECISIONS D-009）
  * - 外部送信先は Supabase のみ（解析・広告タグは未導入）
  */
 export function buildCsp({ nonce, isDev, supabaseUrl }: { nonce: string; isDev: boolean; supabaseUrl?: string }) {

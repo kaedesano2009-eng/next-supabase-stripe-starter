@@ -1,4 +1,4 @@
-/** 金額は日本円の整数で扱う。浮動小数点を使用しない（docs/MEMBERSHIP_RULES.md §6） */
+/** 金額は日本円の整数で扱う。浮動小数点を使用しない（docs/BUSINESS_RULES.md） */
 export function assertYen(amount: number): number {
   if (!Number.isSafeInteger(amount)) throw new RangeError(`JPY amount must be a safe integer: ${amount}`);
   return amount;
@@ -14,7 +14,7 @@ export function formatJpy(amount: number, locale: 'ja' | 'en' = 'ja'): string {
 }
 
 /**
- * 税込金額から消費税額を算出（内税・切り捨て）。端数処理方針は経理確認が必要（docs/LEGAL_COMPLIANCE.md）。
+ * 税込金額から消費税額を算出（内税・切り捨て）。端数処理方針は経理確認が必要（docs/COMPLIANCE_CHECKLIST.md LAW-19）。
  * rateBasisPoints: 10% = 1000
  */
 export function taxFromInclusive(inclusiveJpy: number, rateBasisPoints: number): number {

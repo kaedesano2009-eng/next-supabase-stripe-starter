@@ -1,6 +1,6 @@
 /**
  * 利用回数台帳（entitlement_ledger）の純粋ロジック。
- * 残数は上書きせず、追記型の台帳エントリの集計として算出する（docs/BOOKING_RULES.md §4）。
+ * 残数は上書きせず、追記型の台帳エントリの集計として算出する（docs/BUSINESS_RULES.md §3）。
  * DB 側では同等の集計を排他制御付きトランザクション内で行う（Phase 02）。
  */
 import type { AccessType, Entitlement } from './types';
@@ -93,7 +93,7 @@ export type EntitlementDecision =
 /**
  * プランの利用権限に基づく判定。
  * ※ ここで allowed=true でも、施設収容能力・犬の体調・休息時間・安全基準・スタッフ資格等の
- *   運営上の確認（docs/BOOKING_RULES.md §3）を別途すべて満たす必要がある。
+ *   運営上の確認（docs/BUSINESS_RULES.md §4〜5）を別途すべて満たす必要がある。
  */
 export function decideEntitlement(
   entitlement: Pick<Entitlement, 'accessType'> | undefined,

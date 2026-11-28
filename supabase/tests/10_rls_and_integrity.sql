@@ -126,10 +126,13 @@ select pg_temp.expect_error($$update public.consent_records set granted = true$$
 select pg_temp.assert(not exists (select 1 from private.verify_audit_chain()), 'audit hash chain verifies');
 reset role;
 -- スーパーユーザーがトリガーを無効化して改ざんした場合も検知できる
+create temp table _orig as select id, reason from public.audit_logs where id = (select min(id) from public.audit_logs);
 alter table public.audit_logs disable trigger audit_logs_append_only;
-update public.audit_logs set reason = 'tampered' where id = (select min(id) from public.audit_logs);
-alter table public.audit_logs enable trigger audit_logs_append_only;
+update public.audit_logs set reason = 'tampered' where id = (select id from _orig);
 select pg_temp.assert(exists (select 1 from private.verify_audit_chain()), 'tampering is detected by hash chain');
+update public.audit_logs a set reason = o.reason from _orig o where a.id = o.id;
+alter table public.audit_logs enable trigger audit_logs_append_only;
+select pg_temp.assert(not exists (select 1 from private.verify_audit_chain()), 'chain verifies again after restoring the original value');
 
 -- ===== 7. プランのバージョン管理 =====
 insert into public.membership_plans (id, code, sort_order) values ('10000000-0000-0000-0000-000000000001', 'SIGNATURE', 20);
