@@ -6,7 +6,10 @@
 > 施設名称・料金・利用回数・所在地はすべて未確定（仮設定）です。掲載画像はイメージ表現です。
 
 - マスター仕様書: [docs/MASTER_SPECIFICATION.md](docs/MASTER_SPECIFICATION.md)
+- 追加仕様（公的ガイドライン準拠）: [docs/ADDITIONAL_MASTER_SPECIFICATION.md](docs/ADDITIONAL_MASTER_SPECIFICATION.md)
+- ギャップ分析: [docs/governance/COMPLIANCE_MATRIX.md](docs/governance/COMPLIANCE_MATRIX.md) ／ 公的資料台帳: [docs/governance/GOVERNMENT_GUIDELINES_REGISTER.md](docs/governance/GOVERNMENT_GUIDELINES_REGISTER.md)
 - 設計判断: [docs/DECISIONS.md](docs/DECISIONS.md) ／ ロードマップ: [docs/ROADMAP.md](docs/ROADMAP.md)
+- 文書体系: `docs/governance/`（ガバナンス）・`docs/security/`・`docs/operations/`・`docs/quality/`
 
 ## 技術スタック
 Next.js 16（App Router）/ React 19 / TypeScript 5（strict）/ Tailwind CSS 3 / Radix UI / zod 4 / Supabase（PostgreSQL・Auth・RLS）/ Vitest / Playwright / axe-core
@@ -66,7 +69,12 @@ npm run test:db
 ```bash
 APP_ENV=staging npm run build && npm run test:e2e
 ```
-（本番ビルドに対して PC・iPhone 表示、フォーム、セキュリティヘッダー、アクセス制御、アクセシビリティを検証）
+（本番ビルドに対して PC・iPhone 表示、フォーム、セキュリティヘッダー、CSRF、アクセス制御、アクセシビリティを検証）
+
+```bash
+npm run sbom
+```
+（ソフトウェア部品表を `sbom.cdx.json` に出力）
 
 ## Supabase に接続する場合（開発・ステージング用プロジェクトのみ）
 1. Supabase で **東京リージョン** のプロジェクトを作成（有料プラン契約前にオーナー承認が必要）

@@ -53,7 +53,7 @@ export default async function HomePage({ params }: Props) {
         <div className='absolute inset-0 -z-10 bg-gradient-to-b from-deep/30 via-deep/40 to-deep/90' aria-hidden />
         <div className='container flex min-h-[calc(100svh-110px)] flex-col justify-end pb-16 pt-32 md:min-h-[78vh] md:pb-24'>
           <p className='eyebrow mb-8 animate-fade-up'>{c.hero.eyebrow}</p>
-          <h1 id='hero-title' className='display max-w-4xl animate-fade-up whitespace-pre-line text-[28px] leading-[1.6] sm:text-4xl md:text-5xl md:leading-[1.5]'>
+          <h1 id='hero-title' className='display max-w-4xl whitespace-pre-line text-[28px] leading-[1.6] sm:text-4xl md:text-5xl md:leading-[1.5]'>
             {brand.tagline[locale].replace('。', '。\n')}
           </h1>
           <p className='mt-4 font-serif text-lg italic tracking-[0.12em] text-gold md:text-xl'>{brand.tagline.en === brand.tagline[locale] ? '' : brand.tagline.en}</p>

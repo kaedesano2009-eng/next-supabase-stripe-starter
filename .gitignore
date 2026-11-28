@@ -45,3 +45,6 @@ next-env.d.ts
 
 # local database used by scripts/test-db.sh
 /.tmp/
+
+# SBOM（CI の成果物として保存。リポジトリには含めない）
+/sbom.cdx.json

@@ -27,7 +27,8 @@ const config: Config = {
       },
       fontFamily: {
         serif: ['var(--font-serif-latin)', 'var(--font-serif-jp)', 'Hiragino Mincho ProN', 'Yu Mincho', 'serif'],
-        sans: ['var(--font-sans-jp)', 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Meiryo', 'system-ui', 'sans-serif'],
+        // 本文は端末搭載の和文フォントを使用（LCP 改善のため Web フォントを読み込まない。docs/DECISIONS.md D-017）
+        sans: ['Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Yu Gothic UI', 'YuGothic', 'Meiryo', 'Noto Sans JP', 'Noto Sans CJK JP', 'system-ui', 'sans-serif'],
       },
       letterSpacing: {
         luxe: '0.24em',

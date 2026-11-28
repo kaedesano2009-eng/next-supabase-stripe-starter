@@ -1,5 +1,20 @@
 # CHANGELOG
 
+## [0.2.0] — 2026-11-28 — 追加仕様（公的ガイドライン準拠）の適用とギャップ分析
+
+### Added
+- 追加マスター仕様書（docs/ADDITIONAL_MASTER_SPECIFICATION.md）
+- docs/governance/（10 文書）、docs/security/（11 文書）、docs/operations/（7 文書）、docs/quality/（6 文書）
+- 公的資料の台帳: デジタル庁・IPA・個人情報保護委員会の公式ページとチェックリスト原本を取得し、版・日付を記録（経済産業省はサイト側が取得を拒否したため未確認）
+- ギャップ分析（171 行、COMPLIANT / PARTIALLY / NON / N/A / NOT_VERIFIED）と優先順位付きの対応計画
+- E2E: CSRF（外部 Origin の Server Action を拒否）、XSS ペイロードのエスケープ、トラバーサル風の URL、charset
+- `npm run sbom`（CycloneDX）と CI での SBOM 保存
+
+### Changed
+- 本文の和文 Web フォントを廃止し、端末搭載フォントへ変更（ラボ LCP 2.6〜3.5 秒 → 1.9〜2.1 秒、D-017）
+- ヒーロー見出しのフェードインアニメーションを削除（LCP 要素の描画を遅らせないため）
+
+
 ## [0.1.0] — 2026-11-28 — Phase 01
 
 ### Added

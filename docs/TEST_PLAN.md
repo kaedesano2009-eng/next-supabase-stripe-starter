@@ -19,7 +19,7 @@
 | TypeScript | エラー 0 |
 | Vitest | 6 ファイル / 65 テスト 合格 |
 | DB テスト | 41 チェック 合格 |
-| Playwright | 184 合格 / 2 スキップ（端末限定テストの対象外端末） / 失敗 0 |
+| Playwright | 184 合格 / 2 スキップ（端末限定テストの対象外端末） / 失敗 0（2026-11-28 追加分を含む最新: 190 合格） |
 | axe | serious / critical 違反 0 |
 | next build | 成功 |
 
@@ -47,3 +47,12 @@
 ## 4. 制限事項
 - E2E は Chromium のみ（iPhone は Chromium によるエミュレーション）。WebKit（Safari 実エンジン）・実機での確認は手動で実施すること。
 - DB テストは Supabase 本体ではなく互換スタブ上で実行（auth.uid() 等を模擬）。Phase 02 で Supabase CLI のローカルスタックでの検証を追加。
+
+## 5. 追加仕様（2026-11-28）で追加したテスト
+| テスト | 内容 | 根拠 |
+|---|---|---|
+| `tests/e2e/csrf.spec.ts` | 正規の Server Action 送信を捕捉し、Origin を外部サイトに変えて再送すると拒否されること | IPA 6、SEC-05 |
+| `security.spec.ts`「script payloads…」 | フォームに入れたスクリプトが、再表示時にエスケープされ実行されないこと | IPA 5-(i)、SEC-06 |
+| `security.spec.ts`「unknown or traversal paths…」 | トラバーサル風の URL が 404 になり、内部情報を含まないこと | IPA 3, 1-(iii) |
+| `security.spec.ts`（ヘッダー） | Content-Type に charset=utf-8 が付くこと | IPA 5-(viii) |
+| 性能（ラボ） | モバイル相当の回線・CPU 制限で LCP・CLS を測定 | NFR-05（NON_FUNCTIONAL_REQUIREMENTS §4） |

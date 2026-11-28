@@ -16,6 +16,34 @@ test.describe('security headers', () => {
     expect(h['permissions-policy']).toContain('camera=()');
     expect(h['x-powered-by']).toBeUndefined();
     expect(h['x-robots-tag']).toBeUndefined();
+    // IPA 5-(viii): Content-Type に文字コードを指定
+    expect(h['content-type']).toMatch(/text\/html; charset=utf-8/i);
+  });
+
+  test('script payloads in form input are escaped when re-displayed (IPA 5-(i))', async ({ page }) => {
+    let dialog = false;
+    page.on('dialog', async (d) => {
+      dialog = true;
+      await d.dismiss();
+    });
+    const payload = '"><img src=x onerror=alert(1)><script>alert(2)</script>';
+    await page.goto('/ja/apply');
+    await page.fill('#f-name', payload);
+    await page.fill('#f-email', 'invalid');
+    await page.getByTestId('form-submit').click();
+    await expect(page.getByTestId('form-error')).toBeVisible();
+    await expect(page.locator('#f-name')).toHaveValue(payload);
+    expect(await page.locator('img[src="x"]').count()).toBe(0);
+    expect(dialog).toBe(false);
+  });
+
+  test('unknown or traversal paths return 404 without internal details (IPA 3, 1-(iii))', async ({ request }) => {
+    for (const p of ['/ja/..%2f..%2fetc%2fpasswd', '/ja/legal/..%2f..%2fpackage.json', '/ja/does-not-exist']) {
+      const res = await request.get(p);
+      expect(res.status(), p).toBe(404);
+      const body = await res.text();
+      expect(body).not.toMatch(/node_modules|at \w+ \(|\.next\/server|"dependencies"/);
+    }
   });
 
   test('login page is noindex and not cached', async ({ request }) => {

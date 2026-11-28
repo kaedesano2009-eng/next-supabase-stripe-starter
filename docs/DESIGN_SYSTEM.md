@@ -33,8 +33,8 @@
 |---|---|---|
 | 見出し（和） | Noto Serif JP 400/500 | `display` クラス：字間 0.06em、行間 1.5 |
 | 見出し（欧文・アイブロウ） | Cormorant Garamond | `eyebrow`：大文字、字間 0.24em、12px |
-| 本文 | Noto Sans JP 300–500 | 15–16px、行間 1.9、字間 0.02em、`palt` |
-すべて next/font で自己ホスト（外部送信なし）。入力欄は 16px 以上（iOS の自動ズーム防止）。
+| 本文 | 端末搭載の和文ゴシック（Hiragino Sans / Yu Gothic / Noto Sans CJK 等） | 15–16px、行間 1.9、字間 0.02em、`palt`。LCP 改善のため Web フォントを使わない（D-017） |
+見出し用フォントは next/font で自己ホスト（外部送信なし）。入力欄は 16px 以上（iOS の自動ズーム防止）。
 
 ## 3. レイアウト・余白
 - コンテナ最大幅 1320px、左右余白 20px（SP）/ 40px（MD）/ 48px（XL）

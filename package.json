@@ -18,7 +18,8 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test --trace off",
     "test:db": "bash scripts/test-db.sh",
-    "test:all": "npm run lint && npm run typecheck && npm run test && npm run test:db && npm run build && npm run test:e2e"
+    "test:all": "npm run lint && npm run typecheck && npm run test && npm run test:db && npm run build && npm run test:e2e",
+    "sbom": "npm sbom --sbom-format cyclonedx --omit dev > sbom.cdx.json"
   },
   "dependencies": {
     "@radix-ui/react-dialog": "^1.3.1",

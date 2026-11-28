@@ -1,7 +1,7 @@
 # CLAUDE.md — AI 開発エージェント向けガイド
 
 ## プロジェクト
-会員制ドッグウェルビーイングクラブ（仮称 DOG WELLBEING CLUB）。仕様の原典は `docs/MASTER_SPECIFICATION.md`。現在 Phase 01 完了、次は Phase 02（docs/ROADMAP.md）。
+会員制ドッグウェルビーイングクラブ（仮称 DOG WELLBEING CLUB）。仕様の原典は `docs/MASTER_SPECIFICATION.md` と `docs/ADDITIONAL_MASTER_SPECIFICATION.md`（公的ガイドライン準拠の開発・運用・品質基準）。現在 Phase 01 完了、次は Phase 02（docs/ROADMAP.md）。
 
 ## 必ず守ること（仕様 §37 より）
 1. 変更前に構成を確認する。既存ファイルを無断で削除しない（不要なら `legacy/` へ移動し DECISIONS.md に記録）。
@@ -32,3 +32,8 @@
 - 新しいテーブルは必ず RLS を有効化し、`supabase/tests/10_rls_and_integrity.sql` に「他会員のデータにアクセスできない」テストを追加。
 - 個人情報・トークンをログに出さない（エラーコードのみ）。
 - 実写真がない画像は `ImagePlaceholder` を使い「イメージ」と明示。
+
+## ガバナンス（追加仕様）
+- 要件を追加・変更したら `docs/governance/REQUIREMENTS_TRACEABILITY.md` に ID・根拠・実装・テスト・状況を記入する。公式ガイドラインを参照しただけで「対応済み」にしない。
+- 公的資料は取得できた範囲だけを記録し、取得できないものは推測せず「未確認」とする（`GOVERNMENT_GUIDELINES_REGISTER.md`）。
+- 重大・高の未解決脆弱性がある状態で本番公開しない。AI の自己評価で本番公開を承認しない（`RELEASE_APPROVAL.md`）。

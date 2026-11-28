@@ -1,7 +1,7 @@
 import '@/styles/globals.css';
 
 import type { Metadata, Viewport } from 'next';
-import { Cormorant_Garamond, Noto_Sans_JP, Noto_Serif_JP } from 'next/font/google';
+import { Cormorant_Garamond, Noto_Serif_JP } from 'next/font/google';
 import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
@@ -16,7 +16,6 @@ import { cn } from '@/lib/cn';
 
 // next/font はビルド時にフォントを取得し自己ホストする（閲覧時に Google へ外部送信しない）
 const serifJp = Noto_Serif_JP({ variable: '--font-serif-jp', weight: ['400', '500'], subsets: ['latin'], display: 'swap', preload: false });
-const sansJp = Noto_Sans_JP({ variable: '--font-sans-jp', weight: ['300', '400', '500'], subsets: ['latin'], display: 'swap', preload: false });
 const serifLatin = Cormorant_Garamond({ variable: '--font-serif-latin', weight: ['400', '500'], subsets: ['latin'], display: 'swap' });
 
 export function generateStaticParams() {
@@ -49,7 +48,7 @@ export default async function LocaleLayout({ children, params }: { children: Rea
   const dict = getDictionary(locale);
 
   return (
-    <html lang={locale} className={cn(serifJp.variable, sansJp.variable, serifLatin.variable)}>
+    <html lang={locale} className={cn(serifJp.variable, serifLatin.variable)}>
       <body>
         <a href='#main' className='skip-link'>
           {dict.common.skipToContent}
